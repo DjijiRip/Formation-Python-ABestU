@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐍 Python Interactif — Module 1 · Leçon 1</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#30363d;
+    --txt:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950;
+    --orange:#d29922; --red:#f85149; --purple:#bc8cff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    background:var(--bg); color:var(--txt); min-height:100vh;
+  }
+  header{
+    background:linear-gradient(90deg,#0d1117,#161b22);
+    border-bottom:1px solid var(--border);
+    padding:14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  }
+  header h1{font-size:1.15rem; font-weight:700;}
+  header .badge{
+    background:var(--accent); color:#0d1117; font-weight:700; font-size:.75rem;
+    padding:4px 10px; border-radius:20px;
+  }
+  .progress-wrap{margin-left:auto; font-size:.8rem; color:var(--muted);}
+  .progress-bar{width:180px; height:8px; background:var(--panel2); border-radius:6px; overflow:hidden; margin-top:4px;}
+  .progress-fill{height:100%; width:0%; background:var(--green); transition:width .5s;}
+  main{display:grid; grid-template-columns:minmax(300px,42%) 1fr; gap:0; min-height:calc(100vh - 60px);}
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+  /* ---- PANNEAU GAUCHE ---- */
+  .left{
+    border-right:1px solid var(--border); padding:22px 24px; overflow-y:auto;
+    background:var(--panel);
+  }
+  .step{
+    border-left:4px solid var(--accent); background:var(--panel2);
+    border-radius:0 10px 10px 0; padding:14px 16px; margin-bottom:18px;
+  }
+  .step h2{font-size:.95rem; margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+  .step p{font-size:.88rem; line-height:1.55; color:#c9d1d9;}
+  .step code{
+    background:#0d1117; padding:1px 6px; border-radius:5px;
+    font-family:Consolas,monospace; color:var(--purple); font-size:.85rem;
+  }
+  .step ol{margin:8px 0 0 20px; font-size:.88rem; line-height:1.6;}
+  .console-demo{
+    background:#0d1117; border:1px solid var(--border); border-radius:8px;
+    padding:10px 14px; font-family:Consolas,monospace; font-size:.85rem;
+    margin-top:10px; white-space:pre-wrap; color:var(--green);
+  }
+  .tip{
+    background:rgba(210,153,34,.12); border:1px solid rgba(210,153,34,.4);
+    border-radius:10px; padding:12px 16px; font-size:.85rem; color:#e3c26a;
+  }
+  /* ---- PANNEAU DROIT ---- */
+  .right{display:flex; flex-direction:column; padding:22px 24px; gap:14px;}
+  .editor-head{display:flex; align-items:center; gap:10px;}
+  .editor-head span{font-size:.8rem; color:var(--muted); font-family:Consolas,monospace;}
+  .editor-wrap{
+    position:relative; border:1px solid var(--border); border-radius:10px;
+    background:#0a0e14; overflow:hidden; height:280px;
+  }
+  textarea#code{
+    width:100%; height:100%; resize:none; border:none; outline:none;
+    background:transparent; color:#e6edf3; font-family:Consolas,monospace;
+    font-size:.95rem; line-height:1.6; padding:14px 14px 14px 52px;
+    white-space:pre; tab-size:4; caret-color:var(--accent);
+  }
+  .line-numbers{
+    position:absolute; top:0; left:0; height:100%; width:38px;
+    background:#11161d; color:#3d4450; font-family:Consolas,monospace;
+    font-size:.95rem; line-height:1.6; padding:14px 8px; text-align:right;
+    user-select:none; overflow:hidden;
+  }
+  .buttons{display:flex; gap:10px; flex-wrap:wrap;}
+  button{
+    border:none; border-radius:8px; padding:10px 20px; font-size:.9rem;
+    font-weight:600; cursor:pointer; transition:transform .1s, opacity .2s;
+    font-family:inherit;
+  }
+  button:hover:not(:disabled){transform:translateY(-1px);}
+  button:disabled{opacity:.5; cursor:not-allowed;}
+  #runBtn{background:var(--accent); color:#0d1117;}
+  #checkBtn{background:var(--green); color:#0d1117;}
+  #resetBtn{background:var(--panel2); color:var(--muted); border:1px solid var(--border);}
+  #consoleBox{
+    flex:1; min-height:180px; background:#010409; border:1px solid var(--border);
+    border-radius:10px; padding:14px 16px; font-family:Consolas,monospace;
+    font-size:.9rem; overflow-y:auto; white-space:pre-wrap; line-height:1.5;
+  }
+  .c-out{color:#3fb950;} .c-err{color:#f85149;} .c-info{color:#8b949e;} .c-warn{color:#d29922;}
+  #feedback{
+    border-radius:10px; padding:14px 16px; font-size:.88rem; display:none;
+    line-height:1.6;
+  }
+  #feedback.ok{display:block; background:rgba(63,185,80,.12); border:1px solid rgba(63,185,80,.5);}
+  #feedback.ko{display:block; background:rgba(248,81,73,.1); border:1px solid rgba(248,81,73,.5);}
+  #feedback ul{margin:8px 0 0 20px;}
+  #feedback li{margin:3px 0;}
+  .spin{display:inline-block; animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  footer{padding:10px 24px; font-size:.75rem; color:var(--muted); border-top:1px solid var(--border); text-align:center;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐍 Python Interactif</h1>
+  <span class="badge">MODULE 1 · LEÇON 1</span>
+  <div class="progress-wrap">
+    Progression du module
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ PANNEAU GAUCHE : CONSIGNE ============ -->
+  <section class="left">
+    <div class="step">
+      <h2>⚡ Étape A — Concept flash : les variables</h2>
+      <p>Une <b>variable</b> est une boîte étiquetée qui stocke une valeur en mémoire.
+      On la crée avec <code>nom = valeur</code>. Chaque valeur a un <b>type</b> :
+      <code>str</code> (texte entre guillemets), <code>int</code> (nombre entier),
+      <code>float</code> (nombre à virgule).</p>
+      <p>La fonction <code>print()</code> affiche du texte dans la console.
+      Pour mélanger texte et variables, on convertit avec <code>str()</code> :
+      <code>"J'ai " + str(age) + " ans"</code>.</p>
+      <div class="console-demo">nom = "Ada"
+age = 36
+print("Bonjour " + nom + ", " + str(age) + " ans")
+# ➜ Bonjour Ada, 36 ans</div>
+    </div>
+
+    <div class="step">
+      <h2>🎯 Étape B — Ta mission (code à trous)</h2>
+      <ol>
+        <li>Remplace <code>"Ada"</code> par <b>ton prénom</b> dans la variable <code>nom</code>.</li>
+        <li>Remplace <code>36</code> par <b>ton âge</b> dans la variable <code>age</code>.</li>
+        <li>Vérifie que le <code>print()</code> final affiche exactement :<br>
+        <code>Bonjour, je m'appelle [ton prénom] et j'ai [ton âge] ans.</code></li>
+      </ol>
+    </div>
+
+    <div class="tip">
+      💡 <b>Astuce :</b> appuie sur <b>Exécuter le code</b> pour voir le résultat à tout moment,
+      puis sur <b>Vérifier ma réponse</b> pour un bilan automatique. Attention :
+      <code>input()</code> n'est pas disponible ici — définis tes valeurs directement dans le code.
+      C'est voulu pour l'instant 😉
+    </div>
+  </section>
+
+  <!-- ============ PANNEAU DROIT : ÉDITEUR + CONSOLE ============ -->
+  <section class="right">
+    <div class="editor-head">
+      <span>📄 script.py</span>
+      <span id="pyStatus" style="margin-left:auto;">⏳ Chargement de Python (Pyodide)…</span>
+    </div>
+
+    <div class="editor-wrap">
+      <div class="line-numbers" id="lineNumbers"></div>
+      <textarea id="code" spellcheck="false"></textarea>
+    </div>
+
+    <div class="buttons">
+      <button id="runBtn" disabled>▶ Exécuter le code</button>
+      <button id="checkBtn" disabled>✔ Vérifier ma réponse</button>
+      <button id="resetBtn">↺ Réinitialiser</button>
+    </div>
+
+    <div id="consoleBox"><span class="c-info"># La console affichera ici le résultat de ton code…</span></div>
+    <div id="feedback"></div>
+  </section>
+</main>
+
+<footer>Formation Python 100 % interactive — aucun serveur, le code s'exécute localement dans ton navigateur.</footer>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+/* ================= ÉTAT ================= */
+const STARTER_CODE = `# ============================================
+#  MODULE 1 - LECON 1 : Mes premieres variables
+# ============================================
+
+# 1. Remplace "Ada" par TON prenom
+nom = "Ada"
+
+# 2. Remplace 36 par TON age
+age = 36
+
+# 3. Ce print doit afficher :
+#    Bonjour, je m'appelle [ton prenom] et j'ai [ton age] ans.
+print("Bonjour, je m'appelle " + nom + " et j'ai " + str(age) + " ans.")`;
+
+let pyodide = null;
+let ready = false;
+let lastOutput = "";
+
+const codeEl   = document.getElementById("code");
+const consEl   = document.getElementById("consoleBox");
+const runBtn   = document.getElementById("runBtn");
+const checkBtn = document.getElementById("checkBtn");
+const resetBtn = document.getElementById("resetBtn");
+const statusEl = document.getElementById("pyStatus");
+const feedback = document.getElementById("feedback");
+const fillEl   = document.getElementById("progressFill");
+const lineEl   = document.getElementById("lineNumbers");
+
+/* ================= NUMÉROS DE LIGNE ================= */
+function updateLines(){
+  const n = codeEl.value.split("\n").length;
+  let s = "";
+  for(let i=1;i<=n;i++) s += i + "\n";
+  lineEl.textContent = s;
+  lineEl.scrollTop = codeEl.scrollTop;
+}
+codeEl.addEventListener("scroll", ()=> lineEl.scrollTop = codeEl.scrollTop);
+codeEl.addEventListener("input", updateLines);
+codeEl.addEventListener("keydown", e=>{
+  if(e.key === "Tab"){
+    e.preventDefault();
+    const st = codeEl.selectionStart;
+    codeEl.setRangeText("    ", st, codeEl.selectionEnd, "end");
+    updateLines();
+  }
+  if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); runBtn.click(); }
+});
+
+/* ================= CONSOLE ================= */
+function clearConsole(){ consEl.innerHTML = ""; lastOutput = ""; }
+function log(msg, cls){
+  const span = document.createElement("span");
+  span.className = cls || "c-out";
+  span.textContent = msg;
+  consEl.appendChild(span);
+  consEl.scrollTop = consEl.scrollHeight;
+  if(cls !== "c-info") lastOutput += msg;
+}
+clearConsole();
+log("⏳ Chargement de l'environnement Python…\n", "c-info");
+
+/* ================= PYODIDE ================= */
+(async ()=>{
+  try{
+    pyodide = await loadPyodide();
+    // Intercepter input() : pas de stdin dans le navigateur
+    await pyodide.runPythonAsync(`
+import builtins
+def _input_shim(prompt=""):
+    raise RuntimeError("⛔ input() n'est pas disponible dans le navigateur. Definis tes variables directement dans le code : nom = 'TonPrenom'")
+builtins.input = _input_shim
+    `);
+    ready = true;
+    statusEl.textContent = "✅ Python prêt !";
+    statusEl.style.color = "var(--green)";
+    runBtn.disabled = false; checkBtn.disabled = false;
+    log("✅ Environnement Python chargé. À toi de jouer !\n", "c-info");
+    codeEl.value = STARTER_CODE;
+    updateLines();
+  }catch(err){
+    statusEl.textContent = "❌ Erreur de chargement — vérifie ta connexion.";
+    log("❌ " + err.message, "c-err");
+  }
+})();
+
+/* ================= EXÉCUTION ================= */
+async function runCode(){
+  if(!ready) return false;
+  clearConsole();
+  const t0 = performance.now();
+  try{
+    await pyodide.runPythonAsync(codeEl.value);
+    const dt = ((performance.now()-t0)/1000).toFixed(2);
+    if(lastOutput === "") log("(aucune sortie — pense à utiliser print())", "c-warn");
+    log(`\n— exécuté en ${dt} s —`, "c-info");
+    return true;
+  }catch(err){
+    log("❌ " + err.message, "c-err");
+    return false;
+  }
+}
+runBtn.addEventListener("click", runCode);
+
+/* ================= VÉRIFICATION ================= */
+function showFeedback(ok, html){
+  feedback.className = ok ? "ok" : "ko";
+  feedback.innerHTML = html;
+  fillEl.style.width = ok ? "16%" : "8%";
+}
+
+checkBtn.addEventListener("click", async ()=>{
+  if(!ready) return;
+  feedback.className = ""; feedback.innerHTML = "";
+  log("\n🔍 Vérification automatique en cours…", "c-info");
+
+  const okRun = await runCode();
+  if(!okRun){
+    showFeedback(false, `<b>💥 Ton code plante !</b> Lis le message d'erreur dans la console.
+      <ul><li>La ligne fautive est indiquée dans le message.</li>
+      <li>Vérifie guillemets, parenthèses et orthographe des variables.</li></ul>`);
+    return;
+  }
+
+  // --- Lire les variables depuis l'espace Python ---
+  let nomVal = null, ageVal = null, nomUsed = null;
+  const candidateNoms = ["nom","prenom","name","pseudo"];
+  for(const n of candidateNoms){
+    try{
+      const v = pyodide.globals.get(n);
+      if(v !== undefined){ nomVal = String(v); nomUsed = n; v.destroy?.(); break; }
+    }catch(e){}
+  }
+  try{
+    const a = pyodide.globals.get("age");
+    if(a !== undefined){ ageVal = a; a.destroy?.(); }
+  }catch(e){}
+
+  const checks = [];
+  checks.push({ok: nomVal !== null,
+    label: nomVal ? `Variable <b>${nomUsed}</b> trouvée ✅` : "Aucune variable <b>nom</b> trouvée — crée-la : <code>nom = \"TonPrenom\"</code>"});
+  if(nomVal !== null)
+    checks.push({ok: nomVal.trim().length >= 2 && nomVal !== "Ada",
+      label: nomVal !== "Ada" ? `Valeur personnalisée : <b>${nomVal}</b> ✅` : "Tu as gardé <b>\"Ada\"</b> — remplace par TON prénom !"});
+  checks.push({ok: ageVal !== null,
+    label: ageVal !== null ? `Variable <b>age</b> trouvée ✅` : "Aucune variable <b>age</b> trouvée — crée-la : <code>age = 20</code>"});
+  if(ageVal !== null){
+    const ageNum = Number(ageVal);
+    checks.push({ok: Number.isInteger(ageNum) && ageNum > 0 && ageNum < 120,
+      label: (Number.isInteger(ageNum) && ageNum>0 && ageNum<120) ? `Âge valide : <b>${ageNum}</b> ✅` : "L'âge doit être un entier réaliste (ex. 25)"});
+  }
+  checks.push({ok: lastOutput.trim() !== "",
+    label: lastOutput.trim() !== "" ? "Le code produit une sortie (print utilisé) ✅" : "Aucune sortie — utilise <code>print()</code> !"});
+  if(nomVal !== null && ageVal !== null){
+    const out = lastOutput;
+    checks.push({ok: out.includes(nomVal) && out.includes(String(ageVal)),
+      label: (out.includes(nomVal) && out.includes(String(ageVal)))
+        ? "L'affichage contient bien ton prénom ET ton âge ✅"
+        : "Le print doit contenir ton prénom et ton âge (pense à <code>+ nom +</code> et <code>+ str(age) +</code>)"});
+  }
+
+  const allOk = checks.every(c=>c.ok);
+  if(allOk){
+    showFeedback(true, `<b>🎉 BRAVO ! Leçon 1 validée !</b>
+      <ul>${checks.map(c=>`<li>✅ ${c.label}</li>`).join("")}</ul>
+      <p style="margin-top:8px;">🏅 <b>Défi bonus (Étape D) :</b> ajoute un 2ᵉ <code>print()</code> qui affiche
+      <code>Dans 10 ans, j'aurai [âge+10] ans.</code> (indice : <code>age + 10</code>).
+      Montre-moi ton résultat, puis on débloque la Leçon 2 : <b>les opérations et le calculateur</b> !</p>`);
+    fillEl.style.width = "16%";
+    log("\n🎉 Vérification réussie !", "c-info");
+  }else{
+    const fails = checks.filter(c=>!c.ok);
+    const hints = {
+      nom: "Crée la variable <code>nom</code> avec TON prénom entre guillemets.",
+      age: "Crée <code>age = 25</code> (un nombre, sans guillemets).",
+      print: "Utilise <code>print(...)</code> pour afficher ton message."
+    };
+    showFeedback(false, `<b>🚧 Encore un petit effort !</b> ${fails.length} point(s) à corriger :
+      <ul>${fails.map(c=>`<li>❌ ${c.label}</li>`).join("")}</ul>
+      <p style="margin-top:8px;">💡 <b>Indice :</b> ${hints.print}</p>`);
+    log("\n🚧 Vérification : des points restent à corriger.", "c-info");
+  }
+});
+
+/* ================= RÉINITIALISATION ================= */
+resetBtn.addEventListener("click", ()=>{
+  codeEl.value = STARTER_CODE;
+  updateLines();
+  clearConsole();
+  feedback.className = ""; feedback.innerHTML = "";
+  log("↺ Code réinitialisé. Repars sur de bonnes bases !", "c-info");
+});
+
+updateLines();
+</script>
+</body>
+</html>
